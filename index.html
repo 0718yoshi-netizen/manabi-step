@@ -354,20 +354,20 @@
     const focusSkills=Array.from({length:30},(_,i)=>i%6<3?{u:1,v:2}:{u:9,v:1});
     const nextPracticeKey='manabi-step-step-by-step-v1';
     const nextPracticeLessons=[
-      {title:'正の数・負の数の引き算', example:'【解き方】\n引き算を足し算に変え、引く数の符号を反対にします。\n最初の数は変えません。\n\n【例題】\n8 − (−3)\n= 8 + 3\n= 11\n\n最初の4問は途中式の空欄を埋めます。残りの6問は答えを自分で入力します。'},
+      {title:'正の数・負の数の引き算', example:'【解き方】\n引き算を足し算に変え、引く数の符号を反対にします。\n最初の数は変えません。\n\n【例題】\n8 − (−3)\n= 8 + 3\n= 11\n\n10問とも計算の答えを自分で入力しよう。迷ったらヒントを見てね。'},
       {title:'文字式の基本から始めよう', example:'【例題】\ny + y = 2y\n同じ文字が2個あるから 2y だよ。\n\nx − x = 0\n同じものを引くと0になるよ。\n\n2y = 6\ny = 6 ÷ 2 = 3\nひとつずつ練習しよう。'},
       {title:'連立方程式に少しずつ挑戦', example:'【例題】\nx + y = 8 ①\nx − y = 2 ②\n\n上の式から下の式を引くと\nx − x = 0\ny − (−y) = 2y\n8 − 2 = 6\nだから 2y = 6\ny = 3\nまずは簡単な計算から始めよう。'}
     ];
     // 各セットで途中の一手を練習し、最後のセットは問題を混ぜて確認する。
     const nextPracticeItems=[
-      ['rewrite',-6,-4],['rewrite',-5,3],['rewrite',8,-2],['rewrite',4,7],
+      ['subtract',-6,-4],['subtract',-5,3],['subtract',8,-2],['subtract',4,7],
       ['subtract',-3,-8],['subtract',-9,-5],['subtract',-8,-8],
       ['subtract',-7,4],['subtract',3,-6],['subtract',-12,-9],
       ['letters','y + y','2y'],['letters','x + x','2x'],['letters','y + y + y','3y'],
       ['letters','x − x','0'],['letters','y − y','0'],['letters','y − (−y)','2y'],
       ['letters','x − (−x)','2x'],['letters','3y − y','2y'],['divide',6],['divide',8],
       ['divide',10],['divide',-4],['letters','y − (−y)','2y'],['subtract',8,2],
-      ['double',5,3],['divide',6],['double',6,2],['divide',4],['solve',5,2],['solve',6,3]
+      ['solve',5,3],['divide',6],['solve',6,2],['divide',4],['solve',5,2],['solve',6,3]
     ];
     function nextPracticeQuestion(index){
       const [kind,a,b]=nextPracticeItems[index];
@@ -1176,6 +1176,12 @@
       dailyTraining=practice;
       train=practice.progress;
       train.active=true;review.active=false;
+      if(practice===nextPractice&&train.finalAnswerVersion!==1){
+        if(train.currentQuestion&&train.currentQuestion.response!==null){
+          train.done=Math.min(train.done+1,practice.total);
+        }
+        train.currentQuestion=null;train.finalAnswerVersion=1;saveTrain();
+      }
       showStudy();
     }
     function rankWeakUnits(){
@@ -1839,8 +1845,8 @@
         equation.className='lesson-equation';
         equation.textContent=term(a)+' − '+term(b)+(kind==='rewrite'?'\n= '+term(a)+' + ( □ )':'');
         if(kind==='letters'){
-          instruction.textContent='□に入る答えを選びなさい。';
-          equation.textContent=a+' = □';
+          instruction.textContent='次の式を簡単にしなさい。';
+          equation.textContent=a;
         }else if(kind==='eliminate'){
           instruction.textContent='上の式から下の式を引きます。左側の計算結果を選びなさい。';
           equation.textContent='   x + y = 8 ①\n− (x − y = 2) ②\n─────────\n   □ = 6';
@@ -1853,7 +1859,7 @@
           equation.textContent='2y = '+fmt(a)+'\ny = □';
         }
         el.questionBox.replaceChildren(instruction,equation);
-        if(kind==='eliminate'||kind==='letters'){
+        if(kind==='eliminate'){
           for(const opt of active.options){
             const button=document.createElement('button');button.type='button';button.className='choice';button.textContent=fmt(opt);
             button.addEventListener('click',()=>answer(opt),{once:true});el.choicesBox.append(button);
@@ -1876,6 +1882,12 @@
           form.addEventListener('submit',event=>{
             event.preventDefault();
             const value=input.value.trim().replace(/[−－]/g,'-').replace(/＋/g,'+').replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296));
+            if(kind==='letters'){
+              const normalized=value.replace(/\s/g,'').replace(/[ｘｙＸＹ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).toLowerCase();
+              if(!/^[+-]?(?:\d*[xy]|\d+)$/.test(normalized)){input.setCustomValidity('数字や文字を使って答えを入力してね。');input.reportValidity();return;}
+              answer(normalized.replace(/^\+/,'').replace(/^1([xy])$/,'$1').replace(/^-1([xy])$/,'-$1'));
+              return;
+            }
             if(!/^[+-]?\d+$/.test(value)||!Number.isSafeInteger(Number(value))){input.setCustomValidity('整数を入力してください。');input.reportValidity();return;}
             answer(String(Number(value)));
           });
