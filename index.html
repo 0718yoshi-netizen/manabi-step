@@ -161,6 +161,7 @@
     .lesson-entry input{width:min(100%,220px);min-height:52px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:22px;background:white;color:var(--ink)}
     .lesson-entry button{min-height:52px}
     .lesson-example{white-space:pre-line;line-height:1.9}
+  .study-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   </style>
 </head>
 <body>
@@ -272,7 +273,7 @@
 
     <section id="study" class="hide" aria-label="問題演習">
       <div class="study-head">
-        <button id="backBtn" class="btn btn-sub" type="button">← ホームへ</button>
+        <div class="study-nav"><button id="backBtn" class="btn btn-sub" type="button">← ホームへ</button> <button id="restartBtn" class="btn btn-sub hide" type="button">最初に戻る</button></div>
         <p class="small">記録はこのブラウザーに保存</p>
       </div>
       <div id="studySheet" class="study-sheet card">
@@ -1709,6 +1710,7 @@
     }
 
     function render(){
+      $('restartBtn').classList.toggle('hide',!train.active);
       accrueFocus();stopAuto();pending=false;updateScore();el.feedbackBox.className='feedback hide';el.nextBtn.classList.add('hide');el.choicesBox.replaceChildren();
       $('trainHintPanel').classList.add('hide');$('trainHintText').classList.add('hide');
       $('trainAgainBtn').classList.add('hide');
@@ -1970,6 +1972,14 @@
     $('trainAgainBtn').onclick=()=>{
       if(!train.active||!pending)return;
       train.requestedRetry=true;saveTrain();advance();
+    };
+    $('restartBtn').onclick=()=>{
+      if(!train.active)return;
+      if(!window.confirm('この練習を最初からやり直しますか？ 今回の進み具合はリセットされますが、過去の学習履歴は残ります。'))return;
+      accrueFocus();stopAuto();pending=false;
+      train=trainInitial();train.active=true;
+      if(dailyTraining)dailyTraining.progress=train;
+      saveTrain();renderStudyStep();
     };
     el.backBtn.onclick=()=>{
       const returnHeading=dailyTraining===nextPractice?'nextPracticeTitle':dailyTraining?'focusTitle':train.active?'todayTitle':'coursesTitle';
