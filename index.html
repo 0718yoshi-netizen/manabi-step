@@ -273,7 +273,7 @@
 
     <section id="study" class="hide" aria-label="問題演習">
       <div class="study-head">
-        <div class="study-nav"><button id="backBtn" class="btn btn-sub" type="button">← ホームへ</button> <button id="restartBtn" class="btn btn-sub hide" type="button">最初に戻る</button></div>
+        <div class="study-nav"><button id="backBtn" class="btn btn-sub" type="button">← ホームへ</button> <button id="restartBtn" class="btn btn-sub hide" type="button">最初の問題に戻る</button></div>
         <p class="small">記録はこのブラウザーに保存</p>
       </div>
       <div id="studySheet" class="study-sheet card">
@@ -1975,10 +1975,11 @@
     };
     $('restartBtn').onclick=()=>{
       if(!train.active)return;
-      if(!window.confirm('この練習を最初からやり直しますか？ 今回の進み具合はリセットされますが、過去の学習履歴は残ります。'))return;
+      if(!window.confirm('1問目からもう一度やってみる？ 今までがんばった記録は残るよ。'))return;
       accrueFocus();stopAuto();pending=false;
       train=trainInitial();train.active=true;
       if(dailyTraining)dailyTraining.progress=train;
+      if(dailyTraining===nextPractice)train.checkpointDone=1;
       saveTrain();renderStudyStep();
     };
     el.backBtn.onclick=()=>{
