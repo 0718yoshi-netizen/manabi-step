@@ -155,6 +155,12 @@
       .course-card {gap:5px 6px}
     }
     @media(prefers-reduced-motion:reduce) {.guide::before {animation:none}}
+      .lesson-instruction{font-size:16px;font-weight:500;line-height:1.7;margin-bottom:12px}
+    .lesson-equation{font-size:clamp(26px,6vw,38px);font-weight:700;line-height:1.65;letter-spacing:.025em;white-space:pre-line;overflow-wrap:anywhere}
+    .lesson-entry{display:flex;gap:12px;flex-wrap:wrap;align-items:center;grid-column:1/-1}
+    .lesson-entry input{width:min(100%,220px);min-height:52px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:22px;background:white;color:var(--ink)}
+    .lesson-entry button{min-height:52px}
+    .lesson-example{white-space:pre-line;line-height:1.9}
   </style>
 </head>
 <body>
@@ -347,7 +353,7 @@
     const focusSkills=Array.from({length:30},(_,i)=>i%6<3?{u:1,v:2}:{u:9,v:1});
     const nextPracticeKey='manabi-step-step-by-step-v1';
     const nextPracticeLessons=[
-      {title:'引き算を足し算に直す', example:'(−7) − (−3) = (−7) + 3 = −4。引く数の符号だけを変えよう。'},
+      {title:'正の数・負の数の引き算', example:'【解き方】\n引き算を足し算に変え、引く数の符号を反対にします。\n最初の数は変えません。\n\n【例題】\n8 − (−3)\n= 8 + 3\n= 11\n\n最初の4問は途中式の空欄を埋めます。残りの6問は答えを自分で入力します。'},
       {title:'連立方程式で y を求める', example:'① x + y = 9、② x − y = 3。① − ② で x が消えて 2y = 6。両辺を 2 で割ると y = 3。'},
       {title:'途中式を自分でつなぐ', example:'① x + y = 6、② x − y = −2。右辺は 6 − (−2) = 8。よって 2y = 8、y = 4。'}
     ];
@@ -1810,8 +1816,44 @@
         if(train.currentQuestion.hint)showHint();
       }
       el.questionBox.textContent=active.q;
+      const signedPilot=stepPractice&&train.active&&train.done<10;
+      if(signedPilot){
+        const [kind,a,b]=nextPracticeItems[train.done];
+        const term=n=>n<0?'('+fmt(n)+')':String(n);
+        const instruction=document.createElement('p');
+        instruction.className='lesson-instruction';
+        instruction.textContent=kind==='rewrite'?'次の式を足し算に直し、空欄に入る数を選びなさい。':'次の計算をしなさい。';
+        const equation=document.createElement('div');
+        equation.className='lesson-equation';
+        equation.textContent=term(a)+' − '+term(b)+(kind==='rewrite'?'\n= '+term(a)+' + ( □ )':'');
+        el.questionBox.replaceChildren(instruction,equation);
+        if(kind==='rewrite'){
+          for(const n of [Math.abs(b),-Math.abs(b)]){
+            const button=document.createElement('button');
+            button.type='button';button.className='choice';
+            button.textContent=n>0?'＋'+n:fmt(n);
+            button.dataset.response=term(a)+' + '+term(n);
+            button.addEventListener('click',()=>answer(button.dataset.response),{once:true});
+            el.choicesBox.append(button);
+          }
+        }else{
+          const form=document.createElement('form');form.className='lesson-entry';
+          const input=document.createElement('input');input.type='text';input.inputMode='text';
+          input.autocomplete='off';input.placeholder='答えを入力';input.setAttribute('aria-label','計算の答え');
+          const submit=document.createElement('button');submit.type='submit';submit.className='choice';submit.textContent='答え合わせ';
+          form.append(input,submit);el.choicesBox.append(form);
+          form.addEventListener('submit',event=>{
+            event.preventDefault();
+            const value=input.value.trim().replace(/[−－]/g,'-').replace(/＋/g,'+').replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296));
+            if(!/^[+-]?\d+$/.test(value)||!Number.isSafeInteger(Number(value))){input.setCustomValidity('整数を入力してください。');input.reportValidity();return;}
+            answer(String(Number(value)));
+          });
+          input.addEventListener('input',()=>input.setCustomValidity(''));
+          if(train.currentQuestion.response!==null)input.value=fmt(train.currentQuestion.response);
+        }
+      }
       resumeFocus();
-      for(const opt of active.options){
+      for(const opt of signedPilot?[]:active.options){
         const button=document.createElement('button');button.type='button';button.className='choice';button.textContent=fmt(opt);
         button.addEventListener('click',()=>answer(opt),{once:true});el.choicesBox.append(button);
       }
@@ -1881,9 +1923,11 @@
       const right=selected===active.answer;
       el.choicesBox.querySelectorAll('button').forEach(b=>{
         b.disabled=true;
-        if(b.textContent===fmt(active.answer))b.classList.add('correct');
-        else if(b.textContent===fmt(selected))b.classList.add('wrong');
+        const response=b.dataset.response||b.textContent;
+        if(fmt(response)===fmt(active.answer))b.classList.add('correct');
+        else if(fmt(response)===fmt(selected))b.classList.add('wrong');
       });
+      el.choicesBox.querySelectorAll('input').forEach(input=>{input.disabled=true;input.value=fmt(selected)});
       if(train.active)$('trainHintBtn').disabled=true;
       showExplanation(right,selected,active,active.unit,active.serial);
       el.nextBtn.textContent=train.active?'解説を読んで次へ →':right?(review.active?'次の復習問題へ →':'次の問題へ →'):(review.active?'別の数字で再挑戦 →':'解説を読んで類題へ →');
