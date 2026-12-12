@@ -355,8 +355,8 @@
     const nextPracticeKey='manabi-step-step-by-step-v1';
     const nextPracticeLessons=[
       {title:'正の数・負の数の引き算', example:'【解き方】\n引き算を足し算に変え、引く数の符号を反対にします。\n最初の数は変えません。\n\n【例題】\n8 − (−3)\n= 8 + 3\n= 11\n\n最初の4問は途中式の空欄を埋めます。残りの6問は答えを自分で入力します。'},
-      {title:'連立方程式で y を求める', example:'① x + y = 9、② x − y = 3。① − ② で x が消えて 2y = 6。両辺を 2 で割ると y = 3。'},
-      {title:'途中式を自分でつなぐ', example:'① x + y = 6、② x − y = −2。右辺は 6 − (−2) = 8。よって 2y = 8、y = 4。'}
+      {title:'連立方程式で y を求める', example:'【例題】\n x + y = 9 ①\n x − y = 3 ②\n\n上の式から下の式を引くと、x が消えます。\n2y = 9 − 3\n2y = 6\ny = 3\n\nまずは途中式の空欄を埋めてみよう。'},
+      {title:'途中式を自分でつなぐ', example:'【例題】\nx + y = 6 ①\nx − y = −2 ②\n\n上の式から下の式を引きます。\n2y = 6 − (−2)\n2y = 8\ny = 4\n\n次は自分で答えを入力してみよう。'}
     ];
     // 各セットで途中の一手を練習し、最後のセットは問題を混ぜて確認する。
     const nextPracticeItems=[
@@ -1818,7 +1818,7 @@
         if(train.currentQuestion.hint)showHint();
       }
       el.questionBox.textContent=active.q;
-      const signedPilot=stepPractice&&train.active&&train.done<10;
+      const signedPilot=stepPractice&&train.active;
       if(signedPilot){
         const [kind,a,b]=nextPracticeItems[train.done];
         const term=n=>n<0?'('+fmt(n)+')':String(n);
@@ -1828,8 +1828,24 @@
         const equation=document.createElement('div');
         equation.className='lesson-equation';
         equation.textContent=term(a)+' − '+term(b)+(kind==='rewrite'?'\n= '+term(a)+' + ( □ )':'');
+        if(kind==='eliminate'){
+          instruction.textContent='上の式から下の式を引きます。左側の計算結果を選びなさい。';
+          equation.textContent='   x + y = 8 ①\n− (x − y = 2) ②\n─────────\n   □ = 6';
+        }else if(kind==='double'||kind==='solve'){
+          const left=a+b,right=a-b;
+          instruction.textContent=kind==='double'?'上の式から下の式を引きます。□に入る数を答えなさい。':'次の連立方程式で、y の値を求めなさい。';
+          equation.textContent='x + y = '+fmt(left)+' ①\nx − y = '+fmt(right)+' ②'+(kind==='double'?'\n─────────\n2y = □':'\n\ny = □');
+        }else if(kind==='divide'){
+          instruction.textContent='次の方程式を解きなさい。';
+          equation.textContent='2y = '+fmt(a)+'\ny = □';
+        }
         el.questionBox.replaceChildren(instruction,equation);
-        if(kind==='rewrite'){
+        if(kind==='eliminate'){
+          for(const opt of active.options){
+            const button=document.createElement('button');button.type='button';button.className='choice';button.textContent=fmt(opt);
+            button.addEventListener('click',()=>answer(opt),{once:true});el.choicesBox.append(button);
+          }
+        }else if(kind==='rewrite'){
           for(const n of [Math.abs(b),-Math.abs(b)]){
             const button=document.createElement('button');
             button.type='button';button.className='choice';
